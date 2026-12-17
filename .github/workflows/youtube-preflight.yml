@@ -20,6 +20,18 @@ jobs:
       - name: Install extractor
         run: python -m pip install -U --pre 'yt-dlp[default]'
       - name: Verify supplied YouTube input
+        env:
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
+          set -euo pipefail
+          args=()
+          cookiefile="$(mktemp)"
+          trap 'rm -f "$cookiefile"' EXIT
+          chmod 600 "$cookiefile"
+          if [[ -n "$YOUTUBE_COOKIES" ]]; then
+            printf '%s\n' "$YOUTUBE_COOKIES" > "$cookiefile"
+            args+=(--cookies "$cookiefile")
+          fi
+          unset YOUTUBE_COOKIES
           yt-dlp --version
-          yt-dlp --js-runtimes deno --retries 2 --extractor-retries 2 --no-playlist --skip-download --print '%(id)s %(duration)s %(title)s' 'https://youtu.be/j-h6HLh5KJ8'
+          yt-dlp "${args[@]}" --js-runtimes deno --retries 2 --extractor-retries 2 --no-playlist --skip-download --print '%(id)s %(duration)s %(title)s' 'https://youtu.be/j-h6HLh5KJ8'
